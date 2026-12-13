@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>발표 대본 — 뇌와 AI</title>
+<style>
+  :root {
+    --bg: #0E141A;
+    --card: #161F28;
+    --fg: #EAE5D9;
+    --fg2: #ACA79A;
+    --acc: #FF785A;
+    --line: rgba(234, 229, 217, 0.14);
+    --caution-bg: rgba(255, 120, 90, 0.12);
+    --caution-fg: #FFC8BA;
+    --badge-bg: rgba(120, 200, 150, 0.14);
+    --badge-fg: #8FE0AD;
+    --fs: 14.5px;
+  }
+  html.light {
+    --bg: #F6F3EB;
+    --card: #FFFFFF;
+    --fg: #182028;
+    --fg2: #5A626A;
+    --acc: #C8402F;
+    --line: rgba(24, 32, 40, 0.13);
+    --caution-bg: #FFF3E0;
+    --caution-fg: #7A3E00;
+    --badge-bg: #E6F4EA;
+    --badge-fg: #136B37;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    max-width: 100vw;
+    overflow-x: hidden;
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+    padding: max(8px, env(safe-area-inset-top)) 10px 8px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+  }
+  .jump {
+    flex: 1 1 0;
+    width: 0;
+    min-width: 0;
+    background: var(--card);
+    color: var(--fg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 6px 6px;
+    font: inherit;
+    font-size: 12.5px;
+    text-overflow: ellipsis;
+  }
+  .tbtn {
+    flex: none;
+    background: var(--card);
+    color: var(--fg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 6px 7px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .tbtn.on { border-color: var(--acc); color: var(--acc); }
+
+  main {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 12px 14px calc(86px + env(safe-area-inset-bottom));
+  }
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin-bottom: 6px;
+    font-size: 12px;
+    color: var(--fg2);
+  }
+  .sec-tag {
+    color: var(--acc);
+    font-weight: 700;
+  }
+  .badge {
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--badge-bg);
+    color: var(--badge-fg);
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  h1.title {
+    margin: 0 0 10px;
+    font-size: 18px;
+    line-height: 1.32;
+    font-weight: 700;
+  }
+  .screen-summary {
+    margin: 0 0 12px;
+    padding: 8px 11px;
+    border-radius: 8px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--fg2);
+  }
+  .screen-summary ul {
+    margin: 0;
+    padding-left: 16px;
+  }
+  .screen-summary li { margin: 2px 0; }
+  .caution {
+    margin: 0 0 12px;
+    padding: 8px 11px;
+    border-left: 3px solid var(--acc);
+    border-radius: 6px;
+    background: var(--caution-bg);
+    color: var(--caution-fg);
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  .caution ul { margin: 0; padding-left: 16px; }
+  .caution li { margin: 2px 0; }
+  .notes {
+    font-size: var(--fs);
+    line-height: 1.66;
+  }
+  .notes p { margin: 0 0 0.85em; }
+  .notes p.empty { color: var(--fg2); font-style: italic; }
+  .notes b { color: var(--acc); font-weight: 700; }
+
+  .all-item {
+    padding: 14px 0 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .all-item.cur {
+    border-left: 3px solid var(--acc);
+    padding-left: 10px;
+  }
+
+  .nav-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 25;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+  }
+  .nbtn {
+    height: 46px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--fg);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .nbtn.primary {
+    background: var(--acc);
+    border-color: var(--acc);
+    color: #111;
+  }
+  .nbtn:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .counter {
+    min-width: 72px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--fg2);
+  }
+  .counter small {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 500;
+    color: var(--fg2);
+  }
+  body.all-mode .nav-bar { display: none; }
+  body.all-mode main { padding-bottom: 30px; }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <select id="jump" class="jump" aria-label="슬라이드 이동"></select>
+    <button id="mode-btn" class="tbtn" type="button">전체</button>
+    <button id="fs-down" class="tbtn" type="button" aria-label="글자 작게">가-</button>
+    <button id="fs-up" class="tbtn" type="button" aria-label="글자 크게">가+</button>
+    <button id="theme-btn" class="tbtn" type="button" aria-label="배경 전환">☀️</button>
+  </header>
+
+  <main id="content"></main>
+
+  <nav class="nav-bar" aria-label="대본 이동">
+    <button id="prev-btn" class="nbtn" type="button">◀ 이전</button>
+    <div id="counter" class="counter">1 / 58</div>
+    <button id="next-btn" class="nbtn primary" type="button">다음 ▶</button>
+  </nav>
+
+<script src="content/slides.js"></script>
+<script>
+(() => {
+  "use strict";
+  const deck = window.DECK || { sections: [], slides: [] };
+  const slides = deck.slides || [];
+  const sections = deck.sections || [];
+  const apxSec = sections.findIndex((s) => s.title === "부록");
+  const apxStart = apxSec >= 0 ? slides.findIndex((s) => s.layout === "section" && s.section === apxSec) : -1;
+  const mainTotal = apxStart >= 0 ? apxStart : slides.length;
+
+  let cur = 0;
+  let allMode = false;
+  let fontSize = Number(localStorage.getItem("bci-mobile-fs") || 14.5);
+
+  const $ = (id) => document.getElementById(id);
+  const jumpEl = $("jump");
+  const contentEl = $("content");
+  const counterEl = $("counter");
+  const prevBtn = $("prev-btn");
+  const nextBtn = $("next-btn");
+  const modeBtn = $("mode-btn");
+  const themeBtn = $("theme-btn");
+
+  const esc = (s) => String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+  const cleanTitle = (s) => (s.short || s.title || s.id || "").replace(/\*\*/g, "");
+
+  function slideNumLabel(i) {
+    return i >= mainTotal ? ("부록 " + (i - mainTotal + 1)) : ((i + 1) + " / " + mainTotal);
+  }
+
+  function applyFont(v) {
+    fontSize = Math.max(12, Math.min(22, v));
+    document.documentElement.style.setProperty("--fs", fontSize + "px");
+    localStorage.setItem("bci-mobile-fs", String(fontSize));
+  }
+  applyFont(fontSize);
+
+  if (localStorage.getItem("bci-mobile-light") === "1") {
+    document.documentElement.classList.add("light");
+    themeBtn.textContent = "🌙";
+  }
+
+  function buildJump() {
+    jumpEl.innerHTML = slides.map((s, i) => {
+      const prefix = i >= mainTotal ? ("부록 " + (i - mainTotal + 1)) : String(i + 1);
+      return `<option value="${i}">${esc(prefix + ". " + cleanTitle(s))}</option>`;
+    }).join("");
+  }
+
+  function mediaBadges(s) {
+    const out = [];
+    (s.images || []).forEach((im) => {
+      if (im.video) out.push("▶ 영상");
+      if (im.audio) out.push("♪ 소리");
+      if (im.embed) out.push("▶ 임베드 영상");
+    });
+    (s.steps || []).forEach((st) => {
+      if (st.image && st.image.video) out.push("▶ 영상");
+    });
+    if (s.widget) out.push("⚡ 시연(D)");
+    if (s.revealTitle) out.push("👆 1클릭 제목 공개");
+    return [...new Set(out)];
+  }
+
+  function summaryLines(s) {
+    const items = [];
+    if (s.points) items.push(...s.points);
+    if (s.steps) items.push(...s.steps.map((st) => (st.when ? st.when + " · " : "") + (st.label || "") + (st.text ? ": " + st.text : "")));
+    if (s.rows) items.push(...s.rows.map((r) => r.label + ": " + r.cells.join(" vs ")));
+    if (s.options) items.push("선택: " + s.options.join(" / "));
+    if (s.quote && s.quote.text) items.push(s.quote.text);
+    return items;
+  }
+
+  function cardHTML(s, i) {
+    const sec = s.section != null && sections[s.section] ? sections[s.section].title : (deck.meta?.title || "도입");
+    const badges = mediaBadges(s).map((b) => `<span class="badge">${esc(b)}</span>`).join("");
+    const lines = summaryLines(s);
+    const summary = lines.length
+      ? `<div class="screen-summary"><ul>${lines.map((l) => `<li>${md(l)}</li>`).join("")}</ul></div>`
+      : "";
+    const caution = (s.caution && s.caution.length)
+      ? `<div class="caution"><ul>${s.caution.map((c) => `<li>${md(c)}</li>`).join("")}</ul></div>`
+      : "";
+    const notes = s.notes
+      ? String(s.notes).split(/\n\s*\n/).map((p) => `<p>${md(p)}</p>`).join("")
+      : `<p class="empty">(이 장표는 별도 대본 없음)</p>`;
+
+    return `
+      <div class="meta-row">
+        <span class="sec-tag">${esc(sec)}</span>
+        <span>${esc(slideNumLabel(i))}</span>
+        ${/^S\d+/.test(s.id) ? `<span>(${esc(s.id)})</span>` : ""}
+        ${badges}
+      </div>
+      <h1 class="title">${md(s.title || s.short || s.id)}</h1>
+      ${summary}
+      ${caution}
+      <div class="notes">${notes}</div>
+    `;
+  }
+
+  function render() {
+    jumpEl.value = String(cur);
+    if (allMode) {
+      contentEl.innerHTML = slides.map((s, i) =>
+        `<article id="sl-${i}" class="all-item${i === cur ? " cur" : ""}" data-idx="${i}">${cardHTML(s, i)}</article>`
+      ).join("");
+      contentEl.querySelectorAll(".all-item").forEach((el) => {
+        el.addEventListener("click", () => {
+          cur = Number(el.dataset.idx);
+          allMode = false;
+          document.body.classList.remove("all-mode");
+          modeBtn.classList.remove("on");
+          modeBtn.textContent = "전체";
+          render();
+        });
+      });
+      setTimeout(() => document.getElementById("sl-" + cur)?.scrollIntoView({ block: "start" }), 20);
+      return;
+    }
+
+    const s = slides[cur];
+    contentEl.innerHTML = cardHTML(s, cur);
+    window.scrollTo(0, 0);
+    const nextSlide = cur + 1 < slides.length ? cleanTitle(slides[cur + 1]) : "끝";
+    counterEl.innerHTML = `${esc(slideNumLabel(cur))}<small>다음: ${esc(nextSlide.slice(0, 12))}${nextSlide.length > 12 ? "…" : ""}</small>`;
+    prevBtn.disabled = cur <= 0;
+    nextBtn.disabled = cur >= slides.length - 1;
+    try { history.replaceState(null, "", "#" + s.id); } catch (_) {}
+    localStorage.setItem("bci-mobile-cur", s.id);
+  }
+
+  function go(i) {
+    if (i < 0 || i >= slides.length) return;
+    cur = i;
+    render();
+  }
+
+  prevBtn.addEventListener("click", () => go(cur - 1));
+  nextBtn.addEventListener("click", () => go(cur + 1));
+  jumpEl.addEventListener("change", () => go(Number(jumpEl.value)));
+
+  modeBtn.addEventListener("click", () => {
+    allMode = !allMode;
+    document.body.classList.toggle("all-mode", allMode);
+    modeBtn.classList.toggle("on", allMode);
+    modeBtn.textContent = allMode ? "한장씩" : "전체";
+    render();
+  });
+
+  $("fs-down").addEventListener("click", () => applyFont(fontSize - 1.5));
+  $("fs-up").addEventListener("click", () => applyFont(fontSize + 1.5));
+  themeBtn.addEventListener("click", () => {
+    const isLight = document.documentElement.classList.toggle("light");
+    themeBtn.textContent = isLight ? "🌙" : "☀️";
+    localStorage.setItem("bci-mobile-light", isLight ? "1" : "0");
+  });
+
+  // Swipe left/right support on phone
+  let sx = null, sy = 0;
+  document.addEventListener("touchstart", (e) => {
+    if (allMode || e.touches.length !== 1) return;
+    sx = e.touches[0].clientX;
+    sy = e.touches[0].clientY;
+  }, { passive: true });
+  document.addEventListener("touchend", (e) => {
+    if (sx === null || allMode) return;
+    const dx = e.changedTouches[0].clientX - sx;
+    const dy = e.changedTouches[0].clientY - sy;
+    sx = null;
+    if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+      if (dx < 0) go(cur + 1);
+      else go(cur - 1);
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "SELECT") return;
+    if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); go(cur + 1); }
+    if (e.key === "ArrowLeft" || e.key === "Backspace" || e.key === "PageUp") { e.preventDefault(); go(cur - 1); }
+  });
+
+  // Keep phone screen awake during talk if browser permits
+  let wakeLock = null;
+  async function keepAwake() {
+    try { if ("wakeLock" in navigator && !wakeLock) wakeLock = await navigator.wakeLock.request("screen"); } catch (_) {}
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") keepAwake();
+    else wakeLock = null;
+  });
+  document.addEventListener("pointerdown", keepAwake, { once: true });
+
+  buildJump();
+  const h = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
+  const saved = localStorage.getItem("bci-mobile-cur");
+  const initId = h || saved;
+  const idx = initId ? slides.findIndex((s) => s.id === initId) : 0;
+  cur = idx >= 0 ? idx : 0;
+  render();
+})();
+</script>
+</body>
+</html>
