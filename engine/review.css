@@ -1,0 +1,87 @@
+/* 검토·수정 화면. 슬라이드 자체의 모양은 deck.css 를 그대로 쓴다. */
+.review-body { background: #ECE7DB; color: var(--ink); height: 100%; overflow: hidden; }
+#review { height: 100vh; display: flex; flex-direction: column; font-size: 15px; }
+#review button { background: #fff; border: 1px solid rgba(22,32,42,.3); border-radius: 8px; padding: 9px 14px; min-height: 40px; font-size: 14px; color: var(--ink); }
+#review button:hover { background: #F7F4EC; border-color: var(--ink); }
+#review button:active { transform: translateY(1px); }
+#review button:focus-visible, #review textarea:focus-visible, #review input:focus-visible, .rv-link:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
+#review button.primary { background: var(--pen); border-color: var(--pen); color: #fff; font-weight: 700; }
+#review button.primary:hover { background: #a93424; }
+.rv-bar { display: flex; gap: 24px; align-items: center; justify-content: space-between; padding: 12px 20px; background: var(--paper); border-bottom: 1px solid var(--rule); flex-wrap: wrap; }
+.rv-bar h1 { font: 700 20px var(--serif); margin: 0; }
+.rv-bar p { margin: 3px 0 0; font-size: 13px; color: var(--ink-2); max-width: 62em; line-height: 1.5; }
+.rv-bar-r { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.rv-count { font-weight: 600; font-size: 14px; margin-right: 4px; }
+.rv-saved { font-size: 12px; color: var(--mute); margin-right: 8px; }
+.rv-link { color: var(--ink); font-size: 14px; margin-left: 6px; }
+.rv-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 270px minmax(0, 1fr) minmax(340px, 460px); }
+.rv-list { overflow-y: auto; border-right: 1px solid var(--rule); background: #E4DED0; padding: 6px 0; }
+.rv-item { display: grid; grid-template-columns: 30px 1fr auto; gap: 2px 6px; align-items: center; padding: 8px 10px 8px 12px; cursor: pointer; border-left: 4px solid transparent; position: relative; min-height: 44px; }
+.rv-item:hover { background: rgba(255,255,255,.5); }
+.rv-item.on { background: var(--paper); border-left-color: var(--pen); }
+.rv-item b { font: 500 12px var(--mono); color: var(--mute); }
+.rv-item .ti { font-size: 13.5px; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-item.removed .ti { text-decoration: line-through; color: var(--mute); }
+.rv-item .bd { grid-column: 2 / 4; display: flex; gap: 5px; }
+.rv-item .bd:empty { display: none; }
+.rv-item .bd i { font-style: normal; font-size: 11px; padding: 1px 7px; border-radius: 999px; background: #fff; border: 1px solid var(--rule); }
+.rv-item .bd i.r { background: var(--ink); color: #fff; border-color: var(--ink); } .rv-item .bd i.e { background: #F6D9D3; border-color: #E5A99E; } .rv-item .bd i.c { background: #DCE6F0; border-color: #A9BFD6; }
+.rv-item .mv { display: none; gap: 2px; }
+.rv-item.on .mv, .rv-item:hover .mv { display: flex; }
+#review .rv-item .mv button { min-height: 28px; padding: 2px 7px; font-size: 11px; }
+.rv-center { overflow-y: auto; padding: 16px 20px 40px; min-width: 0; }
+.rv-stage { position: relative; width: 100%; overflow: hidden; background: #000; box-shadow: 0 2px 14px rgba(0,0,0,.18); }
+.rv-stage .slide { left: 0; top: 0; pointer-events: none; }
+.rv-stage .slide * { animation: none !important; }
+.rv-stage.removed::after { content: "이 장표는 뺍니다"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(236,231,219,.82); font: 700 28px var(--serif); color: var(--ink); }
+.rv-warn { background: #FBE9C8; border: 1px solid #D9A441; border-radius: 8px; padding: 9px 13px; font-size: 13.5px; line-height: 1.5; margin-bottom: 10px; }
+.rv-note { font-size: 12px; color: var(--mute); margin: 8px 0 0; }
+.rv-nav { display: flex; gap: 10px; align-items: center; margin: 12px 0 16px; flex-wrap: wrap; }
+.rv-remove { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; padding: 8px 12px; border: 1px solid rgba(22,32,42,.3); border-radius: 8px; background: #fff; cursor: pointer; min-height: 40px; margin-left: auto; }
+.rv-remove input, .rv-off input { width: 18px; height: 18px; accent-color: var(--pen); }
+.rv-nav [data-a=next] { margin-left: 0; }
+.rv-field { display: block; margin: 0 0 12px; }
+.rv-field > span { display: block; font-size: 12.5px; font-weight: 600; color: var(--ink-2); margin-bottom: 4px; }
+.rv-field > span small { font-weight: 400; color: var(--mute); margin-left: 8px; }
+.rv-field textarea { width: 100%; font: 15px/1.55 var(--sans); color: var(--ink); background: #fff; border: 1px solid rgba(22,32,42,.25); border-radius: 6px; padding: 8px 10px; resize: vertical; min-height: 38px; overflow: hidden; word-break: keep-all; }
+.rv-field.tall textarea { overflow: auto; min-height: 150px; }
+.rv-field.big textarea { min-height: 76px; overflow: auto; }
+.rv-field.dirty textarea { border-color: var(--pen); background: #FFF7F5; box-shadow: inset 3px 0 0 var(--pen); }
+.rv-edit { overflow-y: auto; border-left: 1px solid var(--rule); background: var(--paper); padding: 4px 18px 60px; }
+.rv-sec h3 { font: 700 15px var(--serif); margin: 18px 0 10px; padding-bottom: 6px; border-bottom: 2px solid var(--ink); }
+.rv-hint { font-size: 12px; color: var(--mute); margin: -4px 0 10px; }
+.rv-group { border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px 2px; margin-bottom: 10px; background: rgba(255,255,255,.45); }
+.rv-group .rv-group { background: transparent; }
+.rv-group.off { opacity: .5; background: repeating-linear-gradient(135deg, transparent 0 8px, rgba(22,32,42,.06) 8px 16px); }
+.rv-group.off .rv-field { display: none; }
+.rv-group-hd { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.rv-group-hd img { width: 64px; height: 44px; object-fit: cover; border: 1px solid var(--rule); background: #fff; }
+.rv-group-hd b { flex: 1; font-size: 13px; }
+.rv-off { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; cursor: pointer; min-height: 32px; }
+.rv-toast { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 14px); background: var(--ink); color: #fff; padding: 12px 20px; border-radius: 10px; font-size: 14px; line-height: 1.55; max-width: min(92vw, 720px); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; white-space: pre-wrap; z-index: 20; }
+.rv-toast.on { opacity: 1; transform: translate(-50%, 0); }
+.rv-modal { position: fixed; inset: 0; background: rgba(22,32,42,.5); display: flex; align-items: center; justify-content: center; z-index: 30; }
+.rv-modal > div { background: var(--paper); padding: 20px; border-radius: 10px; width: min(92vw, 760px); }
+.rv-modal textarea { width: 100%; height: 50vh; font: 13px/1.5 var(--mono); margin: 8px 0; }
+@media (max-width: 1100px) {
+  .review-body { overflow: auto; height: auto; } #review { height: auto; }
+  .rv-main { display: block; } .rv-list { max-height: 30vh; } .rv-edit { border-left: 0; border-top: 1px solid var(--rule); }
+}
+/* 말로 적기 */
+.rv-mic { display: flex; gap: 14px; align-items: center; background: #fff; border: 1px solid rgba(22,32,42,.25); border-radius: 12px; padding: 10px 14px; margin: 0 0 14px; }
+#review .rv-mic-btn { display: inline-flex; align-items: center; gap: 10px; background: var(--ink); color: #fff; border-color: var(--ink); border-radius: 999px; padding: 12px 22px; font-size: 16px; font-weight: 700; min-height: 48px; flex: none; }
+#review .rv-mic-btn:hover { background: #2b3947; }
+.rv-mic-btn i { width: 12px; height: 12px; border-radius: 50%; background: #fff; }
+.listening .rv-mic { border-color: var(--pen); box-shadow: 0 0 0 3px rgba(200,64,47,.15); }
+#review .listening .rv-mic-btn { background: var(--pen); border-color: var(--pen); }
+.listening .rv-mic-btn i { animation: micpulse 1.1s ease-in-out infinite; }
+@keyframes micpulse { 50% { transform: scale(1.6); opacity: .5; } }
+.rv-mic-tx { min-width: 0; font-size: 13.5px; line-height: 1.5; }
+.rv-mic-state { display: block; font-weight: 600; color: var(--ink-2); }
+.listening .rv-mic-state { color: var(--pen); }
+.rv-mic-live { display: block; color: var(--mute); min-height: 1.5em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (prefers-reduced-motion: reduce) { .listening .rv-mic-btn i { animation: none; } }
+.rv-mic-to { margin-left: auto; display: flex; flex: none; border: 1px solid rgba(22,32,42,.3); border-radius: 999px; overflow: hidden; }
+#review .rv-mic-to button { border: 0; border-radius: 0; background: #fff; min-height: 40px; padding: 6px 14px; font-size: 13px; }
+#review .rv-mic-to button.on { background: var(--ink); color: #fff; font-weight: 600; }
+@media (max-width: 700px) { .rv-mic { flex-wrap: wrap; } .rv-mic-to { margin-left: 0; } }
