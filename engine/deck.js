@@ -39,6 +39,62 @@
     return indexOfId(h);
   }
   var store = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) { } } };
+  var NOTE_STORE_KEY = 'bci-deck-notes-edits-v1';
+  var origNotes = {}; slides.forEach(function (s) { origNotes[s.id] = s.notes || ''; });
+  var noteEdits = {};
+  try { var rawNE = store.get(NOTE_STORE_KEY); if (rawNE) noteEdits = JSON.parse(rawNE) || {}; } catch (e) { noteEdits = {}; }
+  slides.forEach(function (s) { if (noteEdits[s.id] != null) s.notes = noteEdits[s.id]; });
+  function hasNoteEdits() { return Object.keys(noteEdits).length > 0; }
+  function saveNoteEdit(id, val, silent) {
+    var clean = String(val == null ? '' : val);
+    if (clean === origNotes[id]) delete noteEdits[id]; else noteEdits[id] = clean;
+    var s = slides[indexOfId(id)]; if (s) s.notes = noteEdits[id] != null ? noteEdits[id] : origNotes[id];
+    store.set(NOTE_STORE_KEY, JSON.stringify(noteEdits));
+    if (!silent) send('note-edit', { slideId: id, text: s ? s.notes : clean, isOrig: noteEdits[id] == null });
+  }
+  function buildSlidesJsText() {
+    var copy = JSON.parse(JSON.stringify(deck));
+    return '/* ═══════════════════════════════════════════════════════════════════════════\n   장표 내용 — 「' + ((copy.meta && copy.meta.title) || '뇌와 AI') + '」\n   ═══════════════════════════════════════════════════════════════════════════ */\nwindow.DECK = ' + JSON.stringify(copy, null, 2) + ';\n';
+  }
+  var fileHandle = null;
+  function exportSlidesJs() {
+    var content = buildSlidesJsText();
+    if (window.showSaveFilePicker) {
+      var p = fileHandle ? Promise.resolve(fileHandle) : window.showSaveFilePicker({ suggestedName: 'slides.js', types: [{ description: 'JavaScript', accept: { 'application/javascript': ['.js'] } }] });
+      p.then(function (h) { fileHandle = h; return h.createWritable(); })
+        .then(function (w) { return w.write(content).then(function () { return w.close(); }); })
+        .then(function () { toast('slides.js 파일에 직접 저장했습니다!', 2200); })
+        .catch(function (err) { if (err && err.name !== 'AbortError') downloadSlidesJs(content); });
+      return;
+    }
+    downloadSlidesJs(content);
+  }
+  function downloadSlidesJs(content) {
+    var blob = new Blob([content], { type: 'application/javascript;charset=utf-8' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'slides.js';
+    a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    toast('수정된 slides.js를 내려받았습니다 (content/slides.js에 덮어쓰기)', 2800);
+  }
+  function openNoteEditor(hostEl, s, onDone, compact) {
+    var wrap = el('div', 'note-edit-wrap');
+    var ta = document.createElement('textarea'); ta.className = 'note-editor'; ta.value = s.notes || '';
+    var bar = el('div', 'note-edit-bar');
+    var bSave = el('button', 'primary', '저장'); bSave.type = 'button';
+    var bCancel = el('button', '', '취소'); bCancel.type = 'button';
+    var bOrig = el('button', '', '원본 복구'); bOrig.type = 'button';
+    var bFile = el('button', '', 'slides.js 저장'); bFile.type = 'button';
+    var st = el('span', 'note-saved-badge', compact ? '' : '⌘/Ctrl+Enter 저장 · 자동 브라우저 반영');
+    function commit() { saveNoteEdit(s.id, ta.value); onDone(); }
+    bSave.onclick = commit;
+    bCancel.onclick = function () { onDone(); };
+    bOrig.onclick = function () { ta.value = origNotes[s.id] || ''; saveNoteEdit(s.id, ta.value); onDone(); };
+    bFile.onclick = function () { saveNoteEdit(s.id, ta.value); exportSlidesJs(); };
+    ta.addEventListener('keydown', function (e) { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); commit(); } if (e.key === 'Escape') { e.preventDefault(); onDone(); } });
+    bar.append(bSave, bCancel, bOrig, bFile, st);
+    wrap.append(ta, bar);
+    hostEl.innerHTML = ''; hostEl.appendChild(wrap);
+    ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+  }
 
   /* 이미지가 빠졌을 때: 장표 안 자리표시와 함께 한 번 알려 준다 */
   var missing = [];
@@ -78,6 +134,10 @@
     if (msg.type === 'hello') return send('goto');
     if (msg.type === 'goto' && msg.id) { var i = indexOfId(msg.id); if (i >= 0 && i !== cur) go(i, { silent: true }); }
     if (msg.type === 'reveal' && cur >= 0 && frames && frames[cur] && frames[cur]._slide) frames[cur]._slide.classList.add('is-revealed');
+    if (msg.type === 'note-edit' && msg.slideId) {
+      saveNoteEdit(msg.slideId, msg.isOrig ? origNotes[msg.slideId] : msg.text, true);
+      if (mode === 'presenter') go(cur, { force: true, silent: true }); else fillNotes();
+    }
   }
 
   /* ════════════════════ 발표자 화면 ════════════════════ */
@@ -156,13 +216,15 @@
   var helpEl = el('div', 'help', '<div class="help-card"><h3>' + esc(t('help_title')) + '</h3><table>' + t('help_rows').map(function (r) { return '<tr><th>' + esc(r[0]) + '</th><td>' + esc(r[1]) + '</td></tr>'; }).join('') + '</table><p>' + esc(t('help_close')) + '</p></div>'); root.appendChild(helpEl);
   function help(on) { if (on == null) on = !helpEl.classList.contains('on'); helpEl.classList.toggle('on', on); }
 
-  var np = el('div', 'np', '<div class="np-body"></div><div class="np-side"><div class="np-count"></div><div class="np-next"></div><div class="np-meters"><span><em>' + esc(t('pv_elapsed')) + '</em><b class="np-timer">00:00</b></span><span><em>' + esc(t('pv_clock')) + '</em><b class="np-clock"></b></span></div><div class="np-btns"><button data-np="smaller">가−</button><button data-np="bigger">가＋</button><button data-np="reset">' + esc(t('pv_reset')) + '</button></div></div>');
+  var np = el('div', 'np', '<div class="np-body"></div><div class="np-side"><div class="np-count"></div><div class="np-next"></div><div class="np-meters"><span><em>' + esc(t('pv_elapsed')) + '</em><b class="np-timer">00:00</b></span><span><em>' + esc(t('pv_clock')) + '</em><b class="np-clock"></b></span></div><div class="np-btns"><button data-np="smaller">가−</button><button data-np="bigger">가＋</button><button data-np="edit" class="note-mini-btn">수정</button><button data-np="export" class="note-mini-btn" hidden>파일저장</button><button data-np="reset">' + esc(t('pv_reset')) + '</button></div></div>');
   root.appendChild(np);
-  var npT0 = 0, npFs = +(store.get('bci-deck-np-size') || 24);
+  var npT0 = 0, npFs = +(store.get('bci-deck-np-size') || 24), npEditing = false;
   function npSetFs(v) { npFs = Math.max(14, Math.min(44, v)); np.querySelector('.np-body').style.fontSize = npFs + 'px'; store.set('bci-deck-np-size', String(npFs)); }
   npSetFs(npFs);
   function fillNotes() {
     if (!notesOn || cur < 0) return;
+    var expBtn = np.querySelector('[data-np="export"]'); if (expBtn) { expBtn.hidden = !hasNoteEdits(); expBtn.classList.toggle('has-edits', hasNoteEdits()); }
+    if (npEditing) return;
     var s = slides[cur], html = '';
     if (s.caution && s.caution.length) html += '<div class="pv-caution"><b>' + esc(t('pv_caution')) + '</b><ul>' + s.caution.map(function (c) { return '<li>' + BCI.md(c) + '</li>'; }).join('') + '</ul></div>';
     html += s.notes ? String(s.notes).split(/\n\s*\n/).map(function (p) { return '<p>' + BCI.md(p) + '</p>'; }).join('') : '<p class="none">' + esc(t('pv_no_notes')) + '</p>';
@@ -179,7 +241,14 @@
   }, 500);
   np.addEventListener('click', function (e) {
     var b = e.target.closest('[data-np]'); if (!b) return;
-    if (b.dataset.np === 'bigger') npSetFs(npFs + 2); else if (b.dataset.np === 'smaller') npSetFs(npFs - 2); else npT0 = 0;
+    if (b.dataset.np === 'bigger') npSetFs(npFs + 2);
+    else if (b.dataset.np === 'smaller') npSetFs(npFs - 2);
+    else if (b.dataset.np === 'edit') {
+      if (npEditing) return;
+      npEditing = true;
+      openNoteEditor(np.querySelector('.np-body'), slides[cur], function () { npEditing = false; fillNotes(); }, true);
+    } else if (b.dataset.np === 'export') exportSlidesJs();
+    else npT0 = 0;
     b.blur();
   });
   function toggleNotes(on) {
@@ -214,7 +283,7 @@
   var numBuf = '';
   document.addEventListener('keydown', function (e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.target && /^(VIDEO|AUDIO)$/.test(e.target.tagName)) return;   // 영상 조작 중에는 장표를 넘기지 않는다
+    if (e.target && /^(VIDEO|AUDIO|TEXTAREA|INPUT|SELECT)$/.test(e.target.tagName)) return;   // 입력·영상 조작 중에는 장표를 넘기지 않는다
     var k = e.key;
     if (lb.classList.contains('on')) { closeLightbox(); e.preventDefault(); return; }
     if (helpEl.classList.contains('on')) { help(false); e.preventDefault(); return; }
@@ -327,7 +396,7 @@
       '<div class="pv-btns"><button data-a="toggle"></button><button data-a="reset">' + esc(t('pv_reset')) + '</button><button data-a="prev">' + esc(t('pv_prev')) + '</button><button data-a="next" class="primary">' + esc(t('pv_next_btn')) + '</button></div>' +
       '<div class="pv-link"></div>' +
       '</div>' +
-      '<div class="pv-notes"><div class="pv-notes-head"><b>' + esc(t('pv_notes')) + '</b><span class="pv-font">' + esc(t('pv_font')) + ' <button data-a="smaller">−</button><button data-a="bigger">＋</button></span></div><div class="pv-notes-body"></div></div>' +
+      '<div class="pv-notes"><div class="pv-notes-head"><b>' + esc(t('pv_notes')) + '</b><span class="pv-font">' + esc(t('pv_font')) + ' <button data-a="smaller">−</button><button data-a="bigger">＋</button><button data-a="edit-note" class="note-mini-btn">노트 수정</button><button data-a="export-slides" class="note-mini-btn" hidden>slides.js 저장</button></span></div><div class="pv-notes-body"></div></div>' +
       '</div>';
     var $ = function (s) { return root.querySelector(s); };
     var nowF = $('.pv-frame.now'), nxtF = $('.pv-frame.nxt'), body = $('.pv-notes-body');
@@ -372,6 +441,7 @@
       if (s.caution && s.caution.length) html += '<div class="pv-caution"><b>' + esc(t('pv_caution')) + '</b><ul>' + s.caution.map(function (c) { return '<li>' + BCI.md(c) + '</li>'; }).join('') + '</ul></div>';
       html += s.notes ? String(s.notes).split(/\n\s*\n/).map(function (p) { return '<p>' + BCI.md(p) + '</p>'; }).join('') : '<p class="none">' + esc(t('pv_no_notes')) + '</p>';
       if (s.links && s.links.length) html += '<p class="pv-links">' + s.links.map(function (l) { return '<a href="' + esc(l.url) + '" target="_blank" rel="noopener">↗ ' + esc(l.label) + '</a>'; }).join('') + '</p>';
+      var expBtnP = $('[data-a="export-slides"]'); if (expBtnP) { expBtnP.hidden = !hasNoteEdits(); expBtnP.classList.toggle('has-edits', hasNoteEdits()); }
       body.innerHTML = html; body.scrollTop = 0;
       try { history.replaceState(null, '', '?presenter#' + s.id); } catch (e) { }
       document.title = '발표자 · ' + (i + 1) + '/' + N;
@@ -390,10 +460,13 @@
       if (a === 'next') nextP(); else if (a === 'prev') goP(cur - 1);
       else if (a === 'toggle') toggleTimer(); else if (a === 'reset') { tm = { acc: 0, since: null }; saveTm(); tick(); }
       else if (a === 'bigger') setFs(fs + 2); else if (a === 'smaller') setFs(fs - 2);
+      else if (a === 'edit-note') openNoteEditor(body, slides[cur], function () { goP(cur, { force: true, silent: true }); }, false);
+      else if (a === 'export-slides') exportSlidesJs();
       b.blur();
     });
     document.addEventListener('keydown', function (e) {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target && /^(TEXTAREA|INPUT|SELECT)$/.test(e.target.tagName)) return;
       switch (e.key) {
         case 'ArrowRight': case 'ArrowDown': case 'PageDown': case ' ': case 'Enter': nextP(); break;
         case 'ArrowLeft': case 'ArrowUp': case 'PageUp': case 'Backspace': goP(cur - 1); break;

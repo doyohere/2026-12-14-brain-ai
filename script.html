@@ -214,6 +214,113 @@
   }
   body.all-mode .nav-bar { display: none; }
   body.all-mode main { padding-bottom: 30px; }
+
+  .notes-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 4px 0 8px;
+    padding-top: 6px;
+    border-top: 1px dashed var(--line);
+  }
+  .notes-head .nh-label {
+    font-size: 11.5px;
+    color: var(--fg2);
+    font-weight: 600;
+  }
+  .notes-head .nh-label b {
+    color: var(--acc);
+    margin-left: 5px;
+  }
+  .notes-head .nh-btns {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .note-mini-btn {
+    background: var(--card);
+    color: var(--fg);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 4px 9px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    line-height: 1.3;
+  }
+  .note-mini-btn.has-edits {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  .note-edit-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 6px 0 12px;
+  }
+  .note-editor {
+    width: 100%;
+    min-height: 190px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--acc);
+    background: var(--card);
+    color: var(--fg);
+    font: inherit;
+    font-size: var(--fs);
+    line-height: 1.62;
+    resize: vertical;
+  }
+  .note-editor:focus { outline: none; }
+  .note-edit-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .note-edit-bar button {
+    background: var(--card);
+    color: var(--fg);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 6px 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .note-edit-bar button.primary {
+    background: var(--acc);
+    color: #fff;
+    border-color: var(--acc);
+  }
+  .note-saved-badge {
+    font-size: 11.5px;
+    color: var(--fg2);
+    margin-left: auto;
+  }
+  .script-toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(68px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(12px);
+    background: rgba(15, 23, 42, .92);
+    color: #fff;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-size: 12.5px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s ease, transform .2s ease;
+    z-index: 60;
+    max-width: 90vw;
+    text-align: center;
+  }
+  .script-toast.on {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
 </style>
 </head>
 <body>
@@ -246,7 +353,94 @@
 
   let cur = 0;
   let allMode = false;
+  let editingIdx = -1;
   let fontSize = Number(localStorage.getItem("bci-mobile-fs") || 14.5);
+
+  const NOTE_STORE_KEY = "bci-deck-notes-edits-v1";
+  const origNotes = {};
+  slides.forEach((s) => { origNotes[s.id] = s.notes || ""; });
+  let noteEdits = {};
+  try {
+    const raw = localStorage.getItem(NOTE_STORE_KEY);
+    if (raw) noteEdits = JSON.parse(raw) || {};
+  } catch (_) { noteEdits = {}; }
+  slides.forEach((s) => { if (noteEdits[s.id] != null) s.notes = noteEdits[s.id]; });
+
+  const VER = String((deck.meta && deck.meta.version) || 1);
+  const SYNC_KEY = "bci-deck-sync-v" + VER;
+  const me = Math.random().toString(36).slice(2);
+  let bc = null;
+  function handleSyncMsg(msg) {
+    if (!msg || msg.bci !== 1 || msg.src === me) return;
+    if (msg.type === "note-edit" && msg.slideId) {
+      saveNoteEdit(msg.slideId, msg.isOrig ? origNotes[msg.slideId] : msg.text, true);
+      if (editingIdx < 0) render();
+    }
+  }
+  try {
+    bc = new BroadcastChannel("bci-deck-v" + VER);
+    bc.onmessage = (e) => handleSyncMsg(e.data);
+  } catch (_) {}
+  window.addEventListener("storage", (e) => {
+    if (e.key === SYNC_KEY && e.newValue) {
+      try { handleSyncMsg(JSON.parse(e.newValue)); } catch (_) {}
+    }
+  });
+
+  function hasNoteEdits() { return Object.keys(noteEdits).length > 0; }
+  function saveNoteEdit(id, val, silent) {
+    const clean = String(val == null ? "" : val);
+    if (clean === origNotes[id]) delete noteEdits[id];
+    else noteEdits[id] = clean;
+    const s = slides.find((x) => x.id === id);
+    if (s) s.notes = noteEdits[id] != null ? noteEdits[id] : origNotes[id];
+    try { localStorage.setItem(NOTE_STORE_KEY, JSON.stringify(noteEdits)); } catch (_) {}
+    if (!silent) {
+      const msg = { bci: 1, type: "note-edit", src: me, id, slideId: id, text: s ? s.notes : clean, isOrig: noteEdits[id] == null, at: Date.now() };
+      try { if (bc) bc.postMessage(msg); } catch (_) {}
+      try { localStorage.setItem(SYNC_KEY, JSON.stringify(msg)); } catch (_) {}
+    }
+  }
+
+  let toastTimer = null;
+  function showToast(text) {
+    let el = document.getElementById("script-toast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "script-toast";
+      el.className = "script-toast";
+      document.body.appendChild(el);
+    }
+    el.textContent = text;
+    el.classList.add("on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("on"), 2400);
+  }
+
+  let fileHandle = null;
+  async function exportSlidesJs() {
+    const copy = JSON.parse(JSON.stringify(deck));
+    const content = `/* ═══════════════════════════════════════════════════════════════════════════\n   장표 내용 — 「${(copy.meta && copy.meta.title) || "뇌와 AI"}」\n   ═══════════════════════════════════════════════════════════════════════════ */\nwindow.DECK = ${JSON.stringify(copy, null, 2)};\n`;
+    if (window.showSaveFilePicker) {
+      try {
+        if (!fileHandle) fileHandle = await window.showSaveFilePicker({ suggestedName: "slides.js", types: [{ description: "Slides JS", accept: { "text/javascript": [".js"] } }] });
+        const w = await fileHandle.createWritable();
+        await w.write(content);
+        await w.close();
+        showToast("slides.js 파일에 저장했습니다");
+        return;
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+      }
+    }
+    const blob = new Blob([content], { type: "application/javascript;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "slides.js";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    showToast("수정된 slides.js를 내려받았습니다");
+  }
 
   const $ = (id) => document.getElementById(id);
   const jumpEl = $("jump");
@@ -320,6 +514,7 @@
     const caution = (s.caution && s.caution.length)
       ? `<div class="caution"><ul>${s.caution.map((c) => `<li>${md(c)}</li>`).join("")}</ul></div>`
       : "";
+    const isEdited = noteEdits[s.id] != null;
     const notes = s.notes
       ? String(s.notes).split(/\n\s*\n/).map((p) => `<p>${md(p)}</p>`).join("")
       : `<p class="empty">(이 장표는 별도 대본 없음)</p>`;
@@ -334,18 +529,69 @@
       <h1 class="title">${md(s.title || s.short || s.id)}</h1>
       ${summary}
       ${caution}
-      <div class="notes">${notes}</div>
+      <div class="notes-head">
+        <span class="nh-label">발표 노트${isEdited ? "<b>수정됨</b>" : ""}</span>
+        <div class="nh-btns">
+          ${hasNoteEdits() ? `<button class="note-mini-btn has-edits" type="button" data-action="export" data-idx="${i}">slides.js 저장</button>` : ""}
+          <button class="note-mini-btn" type="button" data-action="edit" data-idx="${i}">수정</button>
+        </div>
+      </div>
+      <div class="notes" data-notes-host="${i}">${notes}</div>
     `;
   }
 
+  function openEditorFor(idx) {
+    editingIdx = idx;
+    const s = slides[idx];
+    const host = contentEl.querySelector(`[data-notes-host="${idx}"]`);
+    if (!host || !s) return;
+    host.innerHTML = `
+      <div class="note-edit-wrap">
+        <textarea class="note-editor"></textarea>
+        <div class="note-edit-bar">
+          <button type="button" class="primary" data-ed="save">저장</button>
+          <button type="button" data-ed="cancel">취소</button>
+          <button type="button" data-ed="orig">원본 복구</button>
+          <button type="button" data-ed="export">slides.js 저장</button>
+          <span class="note-saved-badge">저장 시 브라우저 즉시 반영</span>
+        </div>
+      </div>
+    `;
+    const ta = host.querySelector(".note-editor");
+    ta.value = s.notes || "";
+    const finish = () => { editingIdx = -1; render(); };
+    const commit = () => { saveNoteEdit(s.id, ta.value); showToast("저장되었습니다"); finish(); };
+    host.querySelector('[data-ed="save"]').onclick = commit;
+    host.querySelector('[data-ed="cancel"]').onclick = finish;
+    host.querySelector('[data-ed="orig"]').onclick = () => { saveNoteEdit(s.id, origNotes[s.id] || ""); showToast("원본으로 복구했습니다"); finish(); };
+    host.querySelector('[data-ed="export"]').onclick = () => { saveNoteEdit(s.id, ta.value); exportSlidesJs(); };
+    ta.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); commit(); }
+      if (e.key === "Escape") { e.preventDefault(); finish(); }
+    });
+    ta.focus();
+    ta.setSelectionRange(ta.value.length, ta.value.length);
+  }
+
+  contentEl.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-action]");
+    if (!btn) return;
+    e.stopPropagation();
+    const idx = Number(btn.dataset.idx);
+    if (btn.dataset.action === "edit") openEditorFor(idx);
+    else if (btn.dataset.action === "export") exportSlidesJs();
+  });
+
   function render() {
+    editingIdx = -1;
     jumpEl.value = String(cur);
     if (allMode) {
       contentEl.innerHTML = slides.map((s, i) =>
         `<article id="sl-${i}" class="all-item${i === cur ? " cur" : ""}" data-idx="${i}">${cardHTML(s, i)}</article>`
       ).join("");
       contentEl.querySelectorAll(".all-item").forEach((el) => {
-        el.addEventListener("click", () => {
+        el.addEventListener("click", (e) => {
+          if (e.target.closest(".notes-head, .note-edit-wrap")) return;
           cur = Number(el.dataset.idx);
           allMode = false;
           document.body.classList.remove("all-mode");
@@ -398,7 +644,7 @@
   // Swipe left/right support on phone
   let sx = null, sy = 0;
   document.addEventListener("touchstart", (e) => {
-    if (allMode || e.touches.length !== 1) return;
+    if (allMode || e.touches.length !== 1 || e.target.closest("textarea, input, select, .note-edit-wrap")) return;
     sx = e.touches[0].clientX;
     sy = e.touches[0].clientY;
   }, { passive: true });
@@ -414,7 +660,8 @@
   });
 
   document.addEventListener("keydown", (e) => {
-    if (e.target.tagName === "SELECT") return;
+    if (/^(SELECT|TEXTAREA|INPUT)$/.test(e.target.tagName)) return;
+    if (e.target.tagName === "BUTTON" && e.key === " ") return;
     if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); go(cur + 1); }
     if (e.key === "ArrowLeft" || e.key === "Backspace" || e.key === "PageUp") { e.preventDefault(); go(cur - 1); }
   });
