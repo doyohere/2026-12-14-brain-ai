@@ -570,8 +570,8 @@ audio.fig-media { position: absolute; left: 18px; right: 18px; bottom: 18px; wid
 
 .cp-grid, .slide.op .cp-grid:not(.has-img) { top: 230px; }
 .hd:has(.kicker) ~ .cp-grid, .slide.op .hd:has(.kicker) ~ .cp-grid:not(.has-img) { top: 268px; }
-.slide.op .cp-grid .cp-cell { padding: 28px 0; }
-.slide.op .cp-grid:not(.has-img):has(.cp-cell:nth-of-type(n+8)) .cp-cell, .slide.op[data-id="P02"] .cp-grid .cp-cell { padding: 20px 0; }
+.slide.op .cp-grid .cp-cell { padding: 18px 0; font-size: 36px; line-height: 1.35; }
+.slide.op .cp-grid:not(.has-img):has(.cp-cell:nth-of-type(n+8)) .cp-cell, .slide.op[data-id="P02"] .cp-grid .cp-cell { padding: 15px 0; }
 .cp-grid.has-img, .slide.big .cp-grid.has-img { top: 192px !important; }
 .slide.big .cp-grid.has-img .cp-head .fig { height: 210px; margin-bottom: 10px; }
 .slide.big .cp-grid.has-img .cp-head .fig .fig-box { height: 182px; }
@@ -580,7 +580,7 @@ audio.fig-media { position: absolute; left: 18px; right: 18px; bottom: 18px; wid
 .slide .cp-grid.has-img.with-figs .cp-head .fig { height: 148px; margin-bottom: 6px; }
 .slide .cp-grid.has-img.with-figs .cp-head .fig .fig-box { height: 122px; }
 .slide .cp-grid.has-img.with-figs .cp-cell, .slide .cp-grid.has-img.with-figs .cp-rl { padding: 8px 0; }
-.cp-foot { bottom: 184px; }
+.cp-foot { bottom: 168px; }
 .cp-grid.has-img.with-figs ~ .cp-foot { bottom: 208px; }
 .cp-grid.has-img.with-figs ~ .cp-foot .cp-figs { height: 220px; margin-left: 240px; }
 .cp-grid.has-img.with-figs ~ .cp-foot .cp-figs .fig { flex-direction: row; align-items: center; gap: 22px; width: 100% !important; flex: 1 1 0 !important; }
