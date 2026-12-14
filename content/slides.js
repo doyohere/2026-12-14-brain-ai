@@ -5,7 +5,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 window.DECK = {
   "meta": {
-    "version": "yongsan-14",
+    "version": "yongsan-15",
     "deckPage": "index.html",
     "reviewPage": "review.html",
     "title": "뇌와 AI",
@@ -44,6 +44,39 @@ window.DECK = {
     }
   ],
   "slides": [
+    {
+      "id": "R01",
+      "layout": "split",
+      "tone": "paper",
+      "mediaOnly": true,
+      "short": "RRM 계보 타임라인 (1945–2026)",
+      "title": "RRM 계보 타임라인",
+      "images": [
+        {
+          "src": "assets/img/r01-rrm-timeline.png",
+          "w": 1920,
+          "h": 792,
+          "credit": "TX Creative AI Lab · RRM(재귀적 재편 모델) 계보, 2026, KAIST"
+        }
+      ]
+    },
+    {
+      "id": "R02",
+      "layout": "split",
+      "tone": "paper",
+      "mediaOnly": true,
+      "short": "Recursive Reconfiguration Model (RRM)",
+      "title": "Recursive Reconfiguration Model (RRM)",
+      "images": [
+        {
+          "src": "assets/img/r02-rrm-model.png",
+          "w": 1760,
+          "h": 1944,
+          "bg": "#fff",
+          "credit": "Jinjoon Lee (2026), Recursive Reconfiguration Model (RRM)"
+        }
+      ]
+    },
     {
       "id": "cover",
       "layout": "cover",

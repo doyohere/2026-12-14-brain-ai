@@ -82,7 +82,7 @@
 
       if (s.points && s.points.length > 4) warn(where, '글머리가 ' + s.points.length + '줄입니다. 화면용은 2~4줄이 좋습니다.');
       (s.points || []).forEach(function (p) { if (String(p).replace(/\*\*/g, '').length > 78) warn(where, '글머리 한 줄이 깁니다(' + String(p).length + '자): ' + String(p).slice(0, 30) + '…'); });
-      if (['split', 'sequence', 'compare', 'image', 'question', 'timeline'].indexOf(s.layout) >= 0 && !s.notes && !(deck.meta && deck.meta.noNotes)) warn(where, '발표자 노트(notes)가 없습니다.');
+      if (['split', 'sequence', 'compare', 'image', 'question', 'timeline'].indexOf(s.layout) >= 0 && !s.notes && !s.mediaOnly && !(deck.meta && deck.meta.noNotes)) warn(where, '발표자 노트(notes)가 없습니다.');
     });
 
     sections.forEach(function (sec, i) {
